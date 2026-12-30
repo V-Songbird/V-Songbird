@@ -1,9 +1,10 @@
 {
   "snacks": 1,
-  "pebbles": 0,
+  "pebbles": 1,
   "lightsOn": true,
   "lastSnack": "2026-12-30",
   "applied": [
-    1
+    1,
+    2
   ]
 }
