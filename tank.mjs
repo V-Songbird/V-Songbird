@@ -16,15 +16,15 @@ export const ACTIONS = {
   },
 };
 
-// Applies every new request in order. Older requests are returned too, so they can still be closed.
+// Applies every new request in order. Requests already applied are returned too, so they can still be closed.
 export function applyRequests(state, issues, date) {
-  const requests = issues
+  const requests = [...new Map(issues.map((issue) => [issue.number, issue])).values()]
     .filter((issue) => Object.hasOwn(ACTIONS, issue.title))
     .sort((a, b) => a.number - b.number);
-  const next = requests
-    .filter((issue) => issue.number > state.lastIssue)
-    .reduce((current, issue) => ({ ...ACTIONS[issue.title].apply(current, date), lastIssue: issue.number }), state);
-  return { state: next, requests };
+  const applied = new Set(state.applied);
+  const pending = requests.filter((issue) => !applied.has(issue.number));
+  const next = pending.reduce((current, issue) => ACTIONS[issue.title].apply(current, date), state);
+  return { state: { ...next, applied: [...state.applied, ...pending.map((issue) => issue.number)] }, requests };
 }
 
 const COLORS = { p: '#f7a8c4', f: '#f9c6d8', g: '#d6457f', e: '#2b1b2e', w: '#ffffff', c: '#f27aa5', d: '#a83a68', l: '#fde3ec' };

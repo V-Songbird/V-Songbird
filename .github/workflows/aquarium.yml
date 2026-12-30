@@ -3,6 +3,10 @@ name: Aquarium
 on:
   issues:
     types: [opened, reopened]
+  # Picks up anything a failed run left behind.
+  schedule:
+    - cron: '17 9 * * *'
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -13,7 +17,7 @@ concurrency:
 
 jobs:
   update:
-    if: contains(fromJSON('["Feed the axolotl", "Drop a pebble", "Switch the lights"]'), github.event.issue.title)
+    if: github.event_name != 'issues' || contains(fromJSON('["Feed the axolotl", "Drop a pebble", "Switch the lights"]'), github.event.issue.title)
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

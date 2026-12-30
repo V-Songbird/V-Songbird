@@ -16,17 +16,26 @@ if (process.argv.includes('--draw')) {
   save(before);
 } else {
   const repo = process.env.GITHUB_REPOSITORY;
-  const issues = JSON.parse(run('gh', 'issue', 'list', '--repo', repo, '--state', 'open', '--limit', '1000', '--json', 'number,title'));
+  if (!repo) throw new Error('Set GITHUB_REPOSITORY to owner/name, or use --draw to only redraw the tank.');
+  const issues = JSON.parse(run('gh', 'issue', 'list', '--repo', repo, '--state', 'open', '--limit', '100000', '--json', 'number,title'));
   const { state, requests } = applyRequests(before, issues, new Date().toISOString().slice(0, 10));
 
-  if (state.lastIssue !== before.lastIssue) {
+  if (state.applied.length !== before.applied.length) {
     save(state);
     run('git', 'add', 'state.json', 'aquarium.svg');
     run('git', 'commit', '-m', 'Update the tank');
     run('git', 'push');
   }
+  const failed = [];
   for (const { number, title } of requests) {
-    run('gh', 'issue', 'close', String(number), '--repo', repo, '--comment', `${ACTIONS[title].reply} The tank shows it within a few minutes.`);
+    try {
+      // Close first: a retry after a failed close must not repeat the reply.
+      run('gh', 'issue', 'close', String(number), '--repo', repo);
+      run('gh', 'issue', 'comment', String(number), '--repo', repo, '--body', `${ACTIONS[title].reply} The tank shows it within a few minutes.`);
+    } catch {
+      failed.push(number);
+    }
   }
-  console.log(`Closed ${requests.length} request(s).`);
+  console.log(`Closed ${requests.length - failed.length} of ${requests.length} request(s).`);
+  if (failed.length) throw new Error(`Not confirmed closed or answered. The next run retries any still open: ${failed.join(', ')}`);
 }
